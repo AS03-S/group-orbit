@@ -28,36 +28,28 @@ function toNatalData(nc: AnyRow): NatalChartData {
 export async function POST(req: NextRequest) {
   try {
     const supabase = await createClient()
-    const { userId1, userId2 } = await req.json()
-    const today = new Date().toISOString().split('T')[0]
+    const { userId1, userId2, mode = 'romantic' } = await req.json()
 
-    // Check cache
-    const { data: existing } = await supabase
-      .from('friend_check_ins')
-      .select('*')
-      .or(
-        `and(from_user_id.eq.${userId1},to_user_id.eq.${userId2}),and(from_user_id.eq.${userId2},to_user_id.eq.${userId1})`
-      )
-      .eq('date', today)
+    // Check cache in compatibility_reports
+    const { data: cached } = await supabase
+      .from('compatibility_reports')
+      .select('report_json')
+      .or(`and(user1_id.eq.${userId1},user2_id.eq.${userId2}),and(user1_id.eq.${userId2},user2_id.eq.${userId1})`)
+      .eq('mode', mode)
       .limit(1)
       .maybeSingle()
 
-    if (existing) {
-      return NextResponse.json({
-        report: JSON.parse(existing.compatibility_report),
-        summary: existing.synastry_summary,
-        cached: true,
-      })
+    if (cached) {
+      return NextResponse.json({ report: JSON.parse(cached.report_json), cached: true })
     }
 
-    // Fetch both profiles
     const [{ data: p1 }, { data: p2 }] = await Promise.all([
-      supabase.from('profiles').select('name, natal_charts(*)').eq('id', userId1).single(),
-      supabase.from('profiles').select('name, natal_charts(*)').eq('id', userId2).single(),
+      supabase.from('profiles').select('name, reading_tone, natal_charts(*)').eq('id', userId1).single(),
+      supabase.from('profiles').select('name, reading_tone, natal_charts(*)').eq('id', userId2).single(),
     ])
 
     if (!p1?.natal_charts || !p2?.natal_charts) {
-      return NextResponse.json({ error: 'One or both charts not found' }, { status: 404 })
+      return NextResponse.json({ error: 'Charts not found' }, { status: 404 })
     }
 
     const nc1 = p1.natal_charts as AnyRow
@@ -74,23 +66,25 @@ export async function POST(req: NextRequest) {
     const transitSummary = `Sun in ${transits.Sun?.sign}, Moon in ${transits.Moon?.sign}, Venus in ${transits.Venus?.sign}, Mars in ${transits.Mars?.sign}`
 
     const report = await generateCompatibilityReport({
+      mode: mode as 'romantic' | 'friendship' | 'coworker',
       person1Name: p1.name,
       person1Big3: `Sun ${nc1.sun_sign}, Moon ${nc1.moon_sign}, Rising ${nc1.rising_sign}`,
       person2Name: p2.name,
       person2Big3: `Sun ${nc2.sun_sign}, Moon ${nc2.moon_sign}, Rising ${nc2.rising_sign}`,
       synastrySummary: synastrySummary || 'minimal aspects found',
       todayTransits: transitSummary,
+      tone: p1.reading_tone || 'classic',
     })
 
-    await supabase.from('friend_check_ins').insert({
-      from_user_id: userId1,
-      to_user_id: userId2,
-      date: today,
-      compatibility_report: JSON.stringify(report),
-      synastry_summary: synastrySummary,
+    // Cache it
+    await supabase.from('compatibility_reports').insert({
+      user1_id: userId1,
+      user2_id: userId2,
+      mode,
+      report_json: JSON.stringify(report),
     })
 
-    return NextResponse.json({ report, summary: synastrySummary, cached: false })
+    return NextResponse.json({ report, cached: false })
   } catch (err) {
     console.error('Compatibility error:', err)
     return NextResponse.json(

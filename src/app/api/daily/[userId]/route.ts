@@ -27,10 +27,10 @@ export async function GET(
 
     if (existing) {
       return NextResponse.json({
-        vibeCheck: existing.vibe_check,
+        atAGlance: existing.at_a_glance,
         dos: JSON.parse(existing.dos),
         donts: JSON.parse(existing.donts),
-        brutalRoast: existing.brutal_roast,
+        pressurePoints: JSON.parse(existing.pressure_points_json),
         transitNotes: JSON.parse(existing.transit_notes),
         cached: true,
       })
@@ -39,7 +39,7 @@ export async function GET(
     // Get profile + natal chart
     const { data: profile } = await supabase
       .from('profiles')
-      .select('name, natal_charts(*)')
+      .select('name, reading_tone, natal_charts(*)')
       .eq('id', userId)
       .single()
 
@@ -78,16 +78,17 @@ export async function GET(
       moonSign: nc.moon_sign,
       risingSign: nc.rising_sign,
       transits: transitSummary || `Transit Sun in ${transits.Sun?.sign}, Moon in ${transits.Moon?.sign}`,
+      tone: profile.reading_tone || 'classic',
     })
 
     // Cache it
     await supabase.from('daily_readings').insert({
       user_id: userId,
       date: today,
-      vibe_check: briefing.vibeCheck,
+      at_a_glance: briefing.atAGlance,
       dos: JSON.stringify(briefing.dos),
       donts: JSON.stringify(briefing.donts),
-      brutal_roast: briefing.brutalRoast,
+      pressure_points_json: JSON.stringify(briefing.pressurePoints),
       transit_notes: JSON.stringify(briefing.transitNotes),
     })
 

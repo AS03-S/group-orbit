@@ -132,17 +132,17 @@ export default function CityAutocomplete({
         onKeyDown={handleKeyDown}
         placeholder="e.g. New York, USA"
         autoComplete="off"
-        className="w-full bg-transparent border border-[#2a2a28] px-4 py-3 text-[#f5f5f0] font-serif text-lg focus:outline-none focus:border-[#f5f5f0] transition-colors placeholder:text-[#555550]"
+        className="w-full bg-transparent border border-[#E5E5E5] px-4 py-3 text-[#0A0A0A] font-serif text-lg focus:outline-none focus:border-[#0A0A0A] transition-colors placeholder:text-[#999]"
       />
 
       {loading && (
         <div className="absolute right-4 top-1/2 -translate-y-1/2">
-          <div className="w-3 h-3 border border-[#555550] border-t-[#f5f5f0] rounded-full animate-spin" />
+          <div className="w-3 h-3 border border-[#999] border-t-[#0A0A0A] rounded-full animate-spin" />
         </div>
       )}
 
       {open && results.length > 0 && (
-        <ul className="absolute z-50 left-0 right-0 top-full mt-px bg-[#0a0a0a] border border-[#2a2a28] max-h-60 overflow-y-auto">
+        <ul className="absolute z-50 left-0 right-0 top-full mt-px bg-white border border-[#E5E5E5] max-h-60 overflow-y-auto">
           {results.map((feature, i) => {
             const display = formatFeature(feature)
             const p = feature.properties
@@ -153,13 +153,13 @@ export default function CityAutocomplete({
                 key={`${display}-${i}`}
                 onMouseDown={() => selectItem(feature)}
                 onMouseEnter={() => setActiveIndex(i)}
-                className={`px-4 py-3 cursor-pointer border-b border-[#1a1a18] last:border-b-0 transition-colors ${
-                  i === activeIndex ? 'bg-[#1a1a18]' : 'hover:bg-[#111111]'
+                className={`px-4 py-3 cursor-pointer border-b border-[#E5E5E5] last:border-b-0 transition-colors ${
+                  i === activeIndex ? 'bg-[#F7F7F7]' : 'hover:bg-[#F7F7F7]'
                 }`}
               >
-                <p className="text-[#f5f5f0] font-serif text-sm">{p.name || display}</p>
+                <p className="text-[#0A0A0A] font-serif text-sm">{p.name || display}</p>
                 {sub && (
-                  <p className="font-mono text-[10px] tracking-wider uppercase text-[#555550] mt-0.5">{sub}</p>
+                  <p className="font-mono text-[10px] tracking-wider uppercase text-[#6B6B6B] mt-0.5">{sub}</p>
                 )}
               </li>
             )

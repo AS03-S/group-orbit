@@ -3,17 +3,13 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: 'Group Orbit',
-  description: 'Astrology for your crew',
+  description: 'Astrology for your group',
 }
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#0a0a0a] text-[#f5f5f0] antialiased">
+      <body className="min-h-screen bg-white text-[#0A0A0A] antialiased">
         {children}
       </body>
     </html>

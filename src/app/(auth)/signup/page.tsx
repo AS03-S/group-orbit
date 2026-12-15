@@ -42,19 +42,19 @@ export default function SignupPage() {
 
   if (needsConfirmation) {
     return (
-      <main className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+      <main className="min-h-screen bg-white flex items-center justify-center">
         <div className="w-full max-w-sm px-6 text-center">
-          <p className="font-mono text-xs tracking-widest uppercase text-[#888880] mb-4">Almost There</p>
-          <h1 className="text-3xl font-serif mb-4">Check Your Email</h1>
-          <p className="text-[#888880] font-sans text-sm mb-8">
-            We sent a confirmation link to <span className="text-[#f5f5f0]">{form.email}</span>.
+          <p className="font-mono text-xs tracking-widest uppercase text-[#6B6B6B] mb-4">Almost There</p>
+          <h1 className="text-3xl font-serif mb-4 text-[#0A0A0A]">Check Your Email</h1>
+          <p className="text-[#6B6B6B] font-sans text-sm mb-8">
+            We sent a confirmation link to <span className="text-[#0A0A0A]">{form.email}</span>.
             Click it to activate your account, then come back and sign in.
           </p>
           <Link
             href="/login"
-            className="font-mono text-xs tracking-widest uppercase border border-[#f5f5f0] px-6 py-3 hover:bg-[#f5f5f0] hover:text-[#0a0a0a] transition-colors inline-block"
+            className="font-mono text-xs tracking-widest uppercase border border-[#0A0A0A] text-[#0A0A0A] px-6 py-3 hover:bg-[#0A0A0A] hover:text-white transition-colors inline-block"
           >
-            Go to Sign In →
+            Go to Sign In &rarr;
           </Link>
         </div>
       </main>
@@ -62,52 +62,52 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+    <main className="min-h-screen bg-white flex items-center justify-center">
       <div className="w-full max-w-sm px-6">
-        <p className="font-mono text-xs tracking-widest uppercase text-[#888880] mb-4">Group Orbit</p>
-        <h1 className="text-4xl font-serif mb-2">Join the Crew</h1>
-        <p className="text-[#555550] mb-10 font-sans text-sm">You need an invite code from someone already in the group.</p>
+        <p className="font-mono text-xs tracking-widest uppercase text-[#6B6B6B] mb-4">Group Orbit</p>
+        <h1 className="text-4xl font-serif mb-2 text-[#0A0A0A]">Join the Group</h1>
+        <p className="text-[#6B6B6B] mb-10 font-sans text-sm">You need an invite code from someone already in the group.</p>
 
         {error && (
-          <div className="border border-red-800 bg-red-950/20 p-4 mb-6">
-            <p className="font-mono text-xs text-red-400">{error}</p>
+          <div className="border border-red-200 bg-red-50 p-4 mb-6">
+            <p className="font-mono text-xs text-red-600">{error}</p>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label className="font-mono text-xs tracking-widest uppercase text-[#888880] block mb-2">Invite Code</label>
+            <label className="font-mono text-xs tracking-widest uppercase text-[#6B6B6B] block mb-2">Invite Code</label>
             <input
               type="text"
               required
               value={form.inviteCode}
               onChange={(e) => setForm({ ...form, inviteCode: e.target.value })}
-              className="w-full bg-transparent border border-[#2a2a28] px-4 py-3 text-[#f5f5f0] font-mono text-sm focus:outline-none focus:border-[#f5f5f0] transition-colors placeholder:text-[#555550]"
+              className="w-full bg-transparent border border-[#E5E5E5] px-4 py-3 text-[#0A0A0A] font-mono text-sm focus:outline-none focus:border-[#0A0A0A] transition-colors placeholder:text-[#999]"
               placeholder="Enter invite code"
             />
           </div>
 
           <div>
-            <label className="font-mono text-xs tracking-widest uppercase text-[#888880] block mb-2">Email</label>
+            <label className="font-mono text-xs tracking-widest uppercase text-[#6B6B6B] block mb-2">Email</label>
             <input
               type="email"
               required
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full bg-transparent border border-[#2a2a28] px-4 py-3 text-[#f5f5f0] font-mono text-sm focus:outline-none focus:border-[#f5f5f0] transition-colors placeholder:text-[#555550]"
+              className="w-full bg-transparent border border-[#E5E5E5] px-4 py-3 text-[#0A0A0A] font-mono text-sm focus:outline-none focus:border-[#0A0A0A] transition-colors placeholder:text-[#999]"
               placeholder="you@example.com"
             />
           </div>
 
           <div>
-            <label className="font-mono text-xs tracking-widest uppercase text-[#888880] block mb-2">Password</label>
+            <label className="font-mono text-xs tracking-widest uppercase text-[#6B6B6B] block mb-2">Password</label>
             <input
               type="password"
               required
               minLength={6}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
-              className="w-full bg-transparent border border-[#2a2a28] px-4 py-3 text-[#f5f5f0] font-mono text-sm focus:outline-none focus:border-[#f5f5f0] transition-colors"
+              className="w-full bg-transparent border border-[#E5E5E5] px-4 py-3 text-[#0A0A0A] font-mono text-sm focus:outline-none focus:border-[#0A0A0A] transition-colors"
               placeholder="••••••••"
             />
           </div>
@@ -115,15 +115,15 @@ export default function SignupPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full border border-[#f5f5f0] px-6 py-4 font-mono text-xs tracking-widest uppercase hover:bg-[#f5f5f0] hover:text-[#0a0a0a] transition-colors disabled:opacity-30"
+            className="w-full border border-[#0A0A0A] text-[#0A0A0A] px-6 py-4 font-mono text-xs tracking-widest uppercase hover:bg-[#0A0A0A] hover:text-white transition-colors disabled:opacity-30"
           >
-            {loading ? 'Creating account…' : 'Create Account →'}
+            {loading ? 'Creating account\u2026' : 'Create Account \u2192'}
           </button>
         </form>
 
-        <p className="mt-8 text-center font-mono text-xs text-[#555550]">
+        <p className="mt-8 text-center font-mono text-xs text-[#6B6B6B]">
           Already have an account?{' '}
-          <Link href="/login" className="text-[#f5f5f0] hover:underline">
+          <Link href="/login" className="text-[#0A0A0A] hover:underline">
             Sign in
           </Link>
         </p>

@@ -27,7 +27,7 @@ export default function OnboardingPage() {
         .select('id')
         .eq('id', user.id)
         .single()
-      if (profile) router.push(`/dashboard/${profile.id}`)
+      if (profile) router.push('/home')
     }
     check()
   }, [router, supabase])
@@ -49,9 +49,9 @@ export default function OnboardingPage() {
         throw new Error(data.error || 'Something went wrong')
       }
 
-      const user = await res.json()
+      await res.json()
       setStep('done')
-      setTimeout(() => router.push(`/dashboard/${user.id}`), 1200)
+      setTimeout(() => router.push('/home'), 1200)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error')
       setStep('form')
@@ -60,12 +60,12 @@ export default function OnboardingPage() {
 
   if (step === 'loading') {
     return (
-      <main className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+      <main className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
-          <p className="font-mono text-xs tracking-widest uppercase text-[#888880] mb-4 animate-pulse">
-            Computing natal chart…
+          <p className="font-mono text-xs tracking-widest uppercase text-[#6B6B6B] mb-4 animate-pulse">
+            Computing natal chart...
           </p>
-          <p className="font-mono text-xs text-[#555550]">Consulting the ephemeris</p>
+          <p className="font-mono text-xs text-[#6B6B6B]">Consulting the ephemeris</p>
         </div>
       </main>
     )
@@ -73,37 +73,37 @@ export default function OnboardingPage() {
 
   if (step === 'done') {
     return (
-      <main className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+      <main className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
-          <p className="font-mono text-xs tracking-widest uppercase text-[#f5f5f0] mb-4">Chart Generated</p>
-          <p className="font-mono text-xs text-[#888880]">Loading your dashboard…</p>
+          <p className="font-mono text-xs tracking-widest uppercase text-[#0A0A0A] mb-4">Chart Generated</p>
+          <p className="font-mono text-xs text-[#6B6B6B]">Loading your dashboard...</p>
         </div>
       </main>
     )
   }
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a]">
-      <header className="border-b border-[#2a2a28] px-6 py-5">
-        <span className="font-mono text-xs tracking-widest uppercase text-[#888880]">Group Orbit / Onboarding</span>
+    <main className="min-h-screen bg-white">
+      <header className="border-b border-[#E5E5E5] px-6 py-5">
+        <span className="font-mono text-xs tracking-widest uppercase text-[#6B6B6B]">Group Orbit / Onboarding</span>
       </header>
 
       <div className="max-w-lg mx-auto px-6 py-16">
-        <p className="font-mono text-xs tracking-widest uppercase text-[#888880] mb-4">Step 1 of 1</p>
-        <h1 className="text-4xl font-serif mb-2">Your Natal Chart</h1>
-        <p className="text-[#888880] mb-12 leading-relaxed font-sans">
+        <p className="font-mono text-xs tracking-widest uppercase text-[#6B6B6B] mb-4">Step 1 of 1</p>
+        <h1 className="text-4xl font-serif mb-2 text-[#0A0A0A]">Your Natal Chart</h1>
+        <p className="text-[#6B6B6B] mb-12 leading-relaxed font-sans">
           Enter your birth details to compute your full natal chart. Exact birth time is needed for accurate Rising sign and house placements.
         </p>
 
         {error && (
-          <div className="border border-red-800 bg-red-950/20 p-4 mb-8">
-            <p className="font-mono text-xs text-red-400">{error}</p>
+          <div className="border border-red-200 bg-red-50 p-4 mb-8">
+            <p className="font-mono text-xs text-red-600">{error}</p>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-8">
           <div>
-            <label className="font-mono text-xs tracking-widest uppercase text-[#888880] block mb-2">
+            <label className="font-mono text-xs tracking-widest uppercase text-[#6B6B6B] block mb-2">
               Name
             </label>
             <input
@@ -112,12 +112,12 @@ export default function OnboardingPage() {
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="Your name"
-              className="w-full bg-transparent border border-[#2a2a28] px-4 py-3 text-[#f5f5f0] font-serif text-lg focus:outline-none focus:border-[#f5f5f0] transition-colors placeholder:text-[#555550]"
+              className="w-full bg-transparent border border-[#E5E5E5] px-4 py-3 text-[#0A0A0A] font-serif text-lg focus:outline-none focus:border-[#0A0A0A] transition-colors placeholder:text-[#999]"
             />
           </div>
 
           <div>
-            <label className="font-mono text-xs tracking-widest uppercase text-[#888880] block mb-2">
+            <label className="font-mono text-xs tracking-widest uppercase text-[#6B6B6B] block mb-2">
               Birth Date
             </label>
             <input
@@ -125,25 +125,25 @@ export default function OnboardingPage() {
               required
               value={form.birthDate}
               onChange={(e) => setForm({ ...form, birthDate: e.target.value })}
-              className="w-full bg-transparent border border-[#2a2a28] px-4 py-3 text-[#f5f5f0] font-mono focus:outline-none focus:border-[#f5f5f0] transition-colors [color-scheme:dark]"
+              className="w-full bg-transparent border border-[#E5E5E5] px-4 py-3 text-[#0A0A0A] font-mono focus:outline-none focus:border-[#0A0A0A] transition-colors [color-scheme:light]"
             />
           </div>
 
           <div>
-            <label className="font-mono text-xs tracking-widest uppercase text-[#888880] block mb-2">
-              Birth Time <span className="text-[#555550] normal-case tracking-normal font-sans text-xs">(24h, exact for Rising)</span>
+            <label className="font-mono text-xs tracking-widest uppercase text-[#6B6B6B] block mb-2">
+              Birth Time <span className="text-[#6B6B6B] normal-case tracking-normal font-sans text-xs">(24h, exact for Rising)</span>
             </label>
             <input
               type="time"
               required
               value={form.birthTime}
               onChange={(e) => setForm({ ...form, birthTime: e.target.value })}
-              className="w-full bg-transparent border border-[#2a2a28] px-4 py-3 text-[#f5f5f0] font-mono focus:outline-none focus:border-[#f5f5f0] transition-colors [color-scheme:dark]"
+              className="w-full bg-transparent border border-[#E5E5E5] px-4 py-3 text-[#0A0A0A] font-mono focus:outline-none focus:border-[#0A0A0A] transition-colors [color-scheme:light]"
             />
           </div>
 
           <div>
-            <label className="font-mono text-xs tracking-widest uppercase text-[#888880] block mb-2">
+            <label className="font-mono text-xs tracking-widest uppercase text-[#6B6B6B] block mb-2">
               Birth City
             </label>
             <CityAutocomplete
@@ -157,9 +157,9 @@ export default function OnboardingPage() {
 
           <button
             type="submit"
-            className="w-full border border-[#f5f5f0] px-6 py-4 font-mono text-xs tracking-widest uppercase hover:bg-[#f5f5f0] hover:text-[#0a0a0a] transition-colors"
+            className="w-full border border-[#0A0A0A] text-[#0A0A0A] px-6 py-4 font-mono text-xs tracking-widest uppercase hover:bg-[#0A0A0A] hover:text-white transition-colors"
           >
-            Generate My Chart →
+            {'Generate My Chart \u2192'}
           </button>
         </form>
       </div>

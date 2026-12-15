@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
     const { error: profileError } = await supabase.from('profiles').insert({
       id: user.id,
       name,
+      email: user.email,
       birth_date: birthDate,
       birth_time: birthTime,
       birth_city: birthCity,
