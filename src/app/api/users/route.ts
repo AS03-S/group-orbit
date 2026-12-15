@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/db'
+import { createClient } from '@/lib/supabase/server'
 import { geocodeCity } from '@/lib/geocode'
 import { calculateNatalChart } from '@/lib/astrology'
 
 export async function POST(req: NextRequest) {
   try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
     const body = await req.json()
     const { name, birthDate, birthTime, birthCity } = body
 
@@ -17,51 +24,59 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `Could not find location: ${birthCity}` }, { status: 400 })
     }
 
-    const user = await prisma.user.create({
-      data: {
-        name,
-        birthDate,
-        birthTime,
-        birthCity,
-        birthLat: geo.lat,
-        birthLng: geo.lng,
-        timezone: geo.timezone,
-      },
+    // Create profile linked to auth user
+    const { error: profileError } = await supabase.from('profiles').insert({
+      id: user.id,
+      name,
+      birth_date: birthDate,
+      birth_time: birthTime,
+      birth_city: birthCity,
+      birth_lat: geo.lat,
+      birth_lng: geo.lng,
+      timezone: geo.timezone,
     })
 
+    if (profileError) {
+      return NextResponse.json({ error: profileError.message }, { status: 500 })
+    }
+
+    // Calculate natal chart
     const chart = await calculateNatalChart(birthDate, birthTime, geo.lat, geo.lng)
 
-    await prisma.natalChart.create({
-      data: {
-        userId: user.id,
-        sunSign: chart.sun.sign,
-        sunDegree: chart.sun.degree,
-        moonSign: chart.moon.sign,
-        moonDegree: chart.moon.degree,
-        risingSign: chart.rising.sign,
-        risingDegree: chart.rising.degree,
-        mercurySign: chart.mercury.sign,
-        mercuryDegree: chart.mercury.degree,
-        venusSign: chart.venus.sign,
-        venusDegree: chart.venus.degree,
-        marsSign: chart.mars.sign,
-        marsDegree: chart.mars.degree,
-        jupiterSign: chart.jupiter.sign,
-        jupiterDegree: chart.jupiter.degree,
-        saturnSign: chart.saturn.sign,
-        saturnDegree: chart.saturn.degree,
-        uranusSign: chart.uranus.sign,
-        uranusDegree: chart.uranus.degree,
-        neptuneSign: chart.neptune.sign,
-        neptuneDegree: chart.neptune.degree,
-        plutoSign: chart.pluto.sign,
-        plutoDegree: chart.pluto.degree,
-        housesJson: JSON.stringify(chart.houses),
-        aspectsJson: JSON.stringify(chart.aspects),
-      },
+    // Save natal chart
+    const { error: chartError } = await supabase.from('natal_charts').insert({
+      user_id: user.id,
+      sun_sign: chart.sun.sign,
+      sun_degree: chart.sun.degree,
+      moon_sign: chart.moon.sign,
+      moon_degree: chart.moon.degree,
+      rising_sign: chart.rising.sign,
+      rising_degree: chart.rising.degree,
+      mercury_sign: chart.mercury.sign,
+      mercury_degree: chart.mercury.degree,
+      venus_sign: chart.venus.sign,
+      venus_degree: chart.venus.degree,
+      mars_sign: chart.mars.sign,
+      mars_degree: chart.mars.degree,
+      jupiter_sign: chart.jupiter.sign,
+      jupiter_degree: chart.jupiter.degree,
+      saturn_sign: chart.saturn.sign,
+      saturn_degree: chart.saturn.degree,
+      uranus_sign: chart.uranus.sign,
+      uranus_degree: chart.uranus.degree,
+      neptune_sign: chart.neptune.sign,
+      neptune_degree: chart.neptune.degree,
+      pluto_sign: chart.pluto.sign,
+      pluto_degree: chart.pluto.degree,
+      houses_json: JSON.stringify(chart.houses),
+      aspects_json: JSON.stringify(chart.aspects),
     })
 
-    return NextResponse.json({ id: user.id, name: user.name })
+    if (chartError) {
+      return NextResponse.json({ error: chartError.message }, { status: 500 })
+    }
+
+    return NextResponse.json({ id: user.id, name })
   } catch (err) {
     console.error('Error creating user:', err)
     return NextResponse.json(

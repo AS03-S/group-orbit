@@ -1,10 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
 
 export default function OnboardingPage() {
   const router = useRouter()
+  const supabase = createClient()
   const [step, setStep] = useState<'form' | 'loading' | 'done'>('form')
   const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState({
@@ -13,6 +15,20 @@ export default function OnboardingPage() {
     birthTime: '',
     birthCity: '',
   })
+
+  useEffect(() => {
+    async function check() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { router.push('/login'); return }
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', user.id)
+        .single()
+      if (profile) router.push(`/dashboard/${profile.id}`)
+    }
+    check()
+  }, [router, supabase])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -67,7 +83,7 @@ export default function OnboardingPage() {
   return (
     <main className="min-h-screen bg-[#0a0a0a]">
       <header className="border-b border-[#2a2a28] px-6 py-5">
-        <span className="font-mono text-xs tracking-widest uppercase text-[#888880]">Group Orbit / Join</span>
+        <span className="font-mono text-xs tracking-widest uppercase text-[#888880]">Group Orbit / Onboarding</span>
       </header>
 
       <div className="max-w-lg mx-auto px-6 py-16">

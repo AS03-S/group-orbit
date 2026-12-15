@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/db'
+import { createClient } from '@/lib/supabase/server'
 import { calculateTransits, findTransitAspects } from '@/lib/astrology'
 import type { NatalChartData } from '@/lib/astrology'
 import { generateDailyBriefing } from '@/lib/ai'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyRow = Record<string, any>
 
 export async function GET(
   _req: NextRequest,
@@ -12,44 +15,53 @@ export async function GET(
   const today = new Date().toISOString().split('T')[0]
 
   try {
-    const existing = await prisma.dailyReading.findUnique({
-      where: { userId_date: { userId, date: today } },
-    })
+    const supabase = await createClient()
+
+    // Check cache
+    const { data: existing } = await supabase
+      .from('daily_readings')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('date', today)
+      .single()
+
     if (existing) {
       return NextResponse.json({
-        vibeCheck: existing.vibeCheck,
+        vibeCheck: existing.vibe_check,
         dos: JSON.parse(existing.dos),
         donts: JSON.parse(existing.donts),
-        brutalRoast: existing.brutalRoast,
-        transitNotes: JSON.parse(existing.transitNotes),
+        brutalRoast: existing.brutal_roast,
+        transitNotes: JSON.parse(existing.transit_notes),
         cached: true,
       })
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      include: { natalChart: true },
-    })
+    // Get profile + natal chart
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('name, natal_charts(*)')
+      .eq('id', userId)
+      .single()
 
-    if (!user?.natalChart) {
+    if (!profile?.natal_charts) {
       return NextResponse.json({ error: 'Natal chart not found' }, { status: 404 })
     }
 
-    const nc = user.natalChart
+    const nc = profile.natal_charts as AnyRow
     const natalData: NatalChartData = {
-      sun: { sign: nc.sunSign, degree: nc.sunDegree },
-      moon: { sign: nc.moonSign, degree: nc.moonDegree },
-      rising: { sign: nc.risingSign, degree: nc.risingDegree },
-      mercury: { sign: nc.mercurySign, degree: nc.mercuryDegree },
-      venus: { sign: nc.venusSign, degree: nc.venusDegree },
-      mars: { sign: nc.marsSign, degree: nc.marsDegree },
-      jupiter: { sign: nc.jupiterSign, degree: nc.jupiterDegree },
-      saturn: { sign: nc.saturnSign, degree: nc.saturnDegree },
-      uranus: { sign: nc.uranusSign, degree: nc.uranusDegree },
-      neptune: { sign: nc.neptuneSign, degree: nc.neptuneDegree },
-      pluto: { sign: nc.plutoSign, degree: nc.plutoDegree },
-      houses: JSON.parse(nc.housesJson),
-      aspects: JSON.parse(nc.aspectsJson),
+      sun: { sign: nc.sun_sign, degree: nc.sun_degree },
+      moon: { sign: nc.moon_sign, degree: nc.moon_degree },
+      rising: { sign: nc.rising_sign, degree: nc.rising_degree },
+      mercury: { sign: nc.mercury_sign, degree: nc.mercury_degree },
+      venus: { sign: nc.venus_sign, degree: nc.venus_degree },
+      mars: { sign: nc.mars_sign, degree: nc.mars_degree },
+      jupiter: { sign: nc.jupiter_sign, degree: nc.jupiter_degree },
+      saturn: { sign: nc.saturn_sign, degree: nc.saturn_degree },
+      uranus: { sign: nc.uranus_sign, degree: nc.uranus_degree },
+      neptune: { sign: nc.neptune_sign, degree: nc.neptune_degree },
+      pluto: { sign: nc.pluto_sign, degree: nc.pluto_degree },
+      houses: JSON.parse(nc.houses_json),
+      aspects: JSON.parse(nc.aspects_json),
     }
 
     const transits = await calculateTransits()
@@ -61,23 +73,22 @@ export async function GET(
       .join(', ')
 
     const briefing = await generateDailyBriefing({
-      name: user.name,
-      sunSign: nc.sunSign,
-      moonSign: nc.moonSign,
-      risingSign: nc.risingSign,
+      name: profile.name,
+      sunSign: nc.sun_sign,
+      moonSign: nc.moon_sign,
+      risingSign: nc.rising_sign,
       transits: transitSummary || `Transit Sun in ${transits.Sun?.sign}, Moon in ${transits.Moon?.sign}`,
     })
 
-    await prisma.dailyReading.create({
-      data: {
-        userId,
-        date: today,
-        vibeCheck: briefing.vibeCheck,
-        dos: JSON.stringify(briefing.dos),
-        donts: JSON.stringify(briefing.donts),
-        brutalRoast: briefing.brutalRoast,
-        transitNotes: JSON.stringify(briefing.transitNotes),
-      },
+    // Cache it
+    await supabase.from('daily_readings').insert({
+      user_id: userId,
+      date: today,
+      vibe_check: briefing.vibeCheck,
+      dos: JSON.stringify(briefing.dos),
+      donts: JSON.stringify(briefing.donts),
+      brutal_roast: briefing.brutalRoast,
+      transit_notes: JSON.stringify(briefing.transitNotes),
     })
 
     return NextResponse.json({ ...briefing, cached: false })

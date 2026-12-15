@@ -1,33 +1,54 @@
 import Link from 'next/link'
-import { prisma } from '@/lib/db'
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import LogoutButton from '@/components/LogoutButton'
 
 export default async function Home() {
-  let users: { id: string; name: string; natalChart: { sunSign: string; moonSign: string; risingSign: string } | null }[] = []
-  try {
-    users = await prisma.user.findMany({
-      select: {
-        id: true,
-        name: true,
-        natalChart: {
-          select: { sunSign: true, moonSign: true, risingSign: true },
-        },
-      },
-      orderBy: { createdAt: 'asc' },
-    })
-  } catch {
-    // DB not yet seeded
-  }
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) redirect('/login')
+
+  // Check if current user has completed onboarding
+  const { data: myProfile } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('id', user.id)
+    .single()
+
+  if (!myProfile) redirect('/onboarding')
+
+  // Fetch all crew members with their Big Three
+  const { data: profiles } = await supabase
+    .from('profiles')
+    .select('id, name, natal_charts(sun_sign, moon_sign, rising_sign)')
+    .order('created_at', { ascending: true })
+
+  const users = (profiles || []).map((p) => ({
+    id: p.id,
+    name: p.name,
+    natalChart: p.natal_charts
+      ? {
+          sunSign: (p.natal_charts as { sun_sign: string }).sun_sign,
+          moonSign: (p.natal_charts as { moon_sign: string }).moon_sign,
+          risingSign: (p.natal_charts as { rising_sign: string }).rising_sign,
+        }
+      : null,
+  }))
 
   return (
     <main className="min-h-screen bg-[#0a0a0a]">
       <header className="border-b border-[#2a2a28] px-6 py-5 flex items-center justify-between">
         <span className="font-mono text-xs tracking-widest uppercase text-[#888880]">Group Orbit</span>
-        <Link
-          href="/onboarding"
-          className="font-mono text-xs tracking-widest uppercase border border-[#f5f5f0] px-4 py-2 hover:bg-[#f5f5f0] hover:text-[#0a0a0a] transition-colors"
-        >
-          + Join
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link
+            href={`/dashboard/${user.id}`}
+            className="font-mono text-xs tracking-widest uppercase text-[#888880] hover:text-[#f5f5f0] transition-colors"
+          >
+            My Chart
+          </Link>
+          <LogoutButton />
+        </div>
       </header>
 
       <div className="max-w-5xl mx-auto px-6 py-16">
@@ -79,14 +100,8 @@ export default async function Home() {
           <div className="border border-[#2a2a28] p-12 text-center">
             <p className="font-mono text-xs tracking-widest uppercase text-[#555550] mb-6">No charts yet</p>
             <p className="text-[#888880] mb-8 font-sans">
-              Be the first. Add your birth details and generate your natal chart.
+              Your crew is waiting. Share your invite code to get started.
             </p>
-            <Link
-              href="/onboarding"
-              className="font-mono text-xs tracking-widest uppercase border border-[#f5f5f0] px-6 py-3 hover:bg-[#f5f5f0] hover:text-[#0a0a0a] transition-colors inline-block"
-            >
-              Generate My Chart →
-            </Link>
           </div>
         )}
       </div>

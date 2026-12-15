@@ -40,7 +40,7 @@ export default function DailyBriefing({ userId }: { userId: string }) {
     return (
       <div className="border border-[#2a2a28] p-8">
         <p className="font-mono text-xs text-red-400">{error || 'No briefing available'}</p>
-        <p className="font-mono text-xs text-[#555550] mt-2">Add your ANTHROPIC_API_KEY to .env to enable AI briefings</p>
+        <p className="font-mono text-xs text-[#555550] mt-2">Add your GEMINI_API_KEY to .env.local to enable AI briefings</p>
       </div>
     )
   }

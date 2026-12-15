@@ -1,8 +1,25 @@
-import Anthropic from '@anthropic-ai/sdk'
+import { GoogleGenAI } from '@google/genai'
 
-const client = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
-})
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! })
+
+const PRIMARY_MODEL = 'gemini-3.8-flash'
+const FALLBACK_MODEL = 'gemini-4-hydrogen'
+
+async function generate(prompt: string): Promise<string> {
+  try {
+    const response = await ai.models.generateContent({
+      model: PRIMARY_MODEL,
+      contents: prompt,
+    })
+    return response.text ?? ''
+  } catch {
+    const response = await ai.models.generateContent({
+      model: FALLBACK_MODEL,
+      contents: prompt,
+    })
+    return response.text ?? ''
+  }
+}
 
 export type DailyBriefingResult = {
   vibeCheck: string
@@ -36,13 +53,7 @@ Respond with ONLY valid JSON in this exact format (no markdown, no code blocks):
   "transitNotes": ["transit note 1", "transit note 2"]
 }`
 
-  const response = await client.messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 1024,
-    messages: [{ role: 'user', content: prompt }],
-  })
-
-  const text = response.content[0].type === 'text' ? response.content[0].text : ''
+  const text = await generate(prompt)
 
   try {
     return JSON.parse(text)
@@ -95,13 +106,7 @@ Respond with ONLY valid JSON (no markdown, no code blocks):
   "chaosMeter": 7
 }`
 
-  const response = await client.messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 1024,
-    messages: [{ role: 'user', content: prompt }],
-  })
-
-  const text = response.content[0].type === 'text' ? response.content[0].text : ''
+  const text = await generate(prompt)
 
   try {
     return JSON.parse(text)

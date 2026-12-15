@@ -76,7 +76,7 @@ export default function CompatibilityModal({
           ) : error ? (
             <div className="py-8">
               <p className="font-mono text-xs text-red-400">{error}</p>
-              <p className="font-mono text-xs text-[#555550] mt-2">Add your ANTHROPIC_API_KEY to .env to enable AI reports</p>
+              <p className="font-mono text-xs text-[#555550] mt-2">Add your GEMINI_API_KEY to .env.local to enable AI reports</p>
             </div>
           ) : report ? (
             <div className="space-y-6">

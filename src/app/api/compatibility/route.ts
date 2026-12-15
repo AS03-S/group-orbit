@@ -1,86 +1,93 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/db'
+import { createClient } from '@/lib/supabase/server'
 import { calculateSynastry, calculateTransits } from '@/lib/astrology'
 import type { NatalChartData } from '@/lib/astrology'
 import { generateCompatibilityReport } from '@/lib/ai'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyRow = Record<string, any>
+
+function toNatalData(nc: AnyRow): NatalChartData {
+  return {
+    sun: { sign: nc.sun_sign, degree: nc.sun_degree },
+    moon: { sign: nc.moon_sign, degree: nc.moon_degree },
+    rising: { sign: nc.rising_sign, degree: nc.rising_degree },
+    mercury: { sign: nc.mercury_sign, degree: nc.mercury_degree },
+    venus: { sign: nc.venus_sign, degree: nc.venus_degree },
+    mars: { sign: nc.mars_sign, degree: nc.mars_degree },
+    jupiter: { sign: nc.jupiter_sign, degree: nc.jupiter_degree },
+    saturn: { sign: nc.saturn_sign, degree: nc.saturn_degree },
+    uranus: { sign: nc.uranus_sign, degree: nc.uranus_degree },
+    neptune: { sign: nc.neptune_sign, degree: nc.neptune_degree },
+    pluto: { sign: nc.pluto_sign, degree: nc.pluto_degree },
+    houses: JSON.parse(nc.houses_json),
+    aspects: JSON.parse(nc.aspects_json),
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
+    const supabase = await createClient()
     const { userId1, userId2 } = await req.json()
     const today = new Date().toISOString().split('T')[0]
 
-    const existing = await prisma.friendCheckIn.findFirst({
-      where: {
-        OR: [
-          { fromUserId: userId1, toUserId: userId2, date: today },
-          { fromUserId: userId2, toUserId: userId1, date: today },
-        ],
-      },
-    })
+    // Check cache
+    const { data: existing } = await supabase
+      .from('friend_check_ins')
+      .select('*')
+      .or(
+        `and(from_user_id.eq.${userId1},to_user_id.eq.${userId2}),and(from_user_id.eq.${userId2},to_user_id.eq.${userId1})`
+      )
+      .eq('date', today)
+      .limit(1)
+      .maybeSingle()
 
     if (existing) {
       return NextResponse.json({
-        report: JSON.parse(existing.compatibilityReport),
-        summary: existing.synastrySummary,
+        report: JSON.parse(existing.compatibility_report),
+        summary: existing.synastry_summary,
         cached: true,
       })
     }
 
-    const [user1, user2] = await Promise.all([
-      prisma.user.findUnique({ where: { id: userId1 }, include: { natalChart: true } }),
-      prisma.user.findUnique({ where: { id: userId2 }, include: { natalChart: true } }),
+    // Fetch both profiles
+    const [{ data: p1 }, { data: p2 }] = await Promise.all([
+      supabase.from('profiles').select('name, natal_charts(*)').eq('id', userId1).single(),
+      supabase.from('profiles').select('name, natal_charts(*)').eq('id', userId2).single(),
     ])
 
-    if (!user1?.natalChart || !user2?.natalChart) {
+    if (!p1?.natal_charts || !p2?.natal_charts) {
       return NextResponse.json({ error: 'One or both charts not found' }, { status: 404 })
     }
 
-    function toNatalData(nc: NonNullable<typeof user1.natalChart>): NatalChartData {
-      return {
-        sun: { sign: nc.sunSign, degree: nc.sunDegree },
-        moon: { sign: nc.moonSign, degree: nc.moonDegree },
-        rising: { sign: nc.risingSign, degree: nc.risingDegree },
-        mercury: { sign: nc.mercurySign, degree: nc.mercuryDegree },
-        venus: { sign: nc.venusSign, degree: nc.venusDegree },
-        mars: { sign: nc.marsSign, degree: nc.marsDegree },
-        jupiter: { sign: nc.jupiterSign, degree: nc.jupiterDegree },
-        saturn: { sign: nc.saturnSign, degree: nc.saturnDegree },
-        uranus: { sign: nc.uranusSign, degree: nc.uranusDegree },
-        neptune: { sign: nc.neptuneSign, degree: nc.neptuneDegree },
-        pluto: { sign: nc.plutoSign, degree: nc.plutoDegree },
-        houses: JSON.parse(nc.housesJson),
-        aspects: JSON.parse(nc.aspectsJson),
-      }
-    }
-
-    const chart1 = toNatalData(user1.natalChart)
-    const chart2 = toNatalData(user2.natalChart)
+    const nc1 = p1.natal_charts as AnyRow
+    const nc2 = p2.natal_charts as AnyRow
+    const chart1 = toNatalData(nc1)
+    const chart2 = toNatalData(nc2)
 
     const synastrySummary = calculateSynastry(chart1, chart2)
       .slice(0, 6)
-      .map((a) => `${user1.name}'s ${a.planet1} ${a.aspect} ${user2.name}'s ${a.planet2}`)
+      .map((a) => `${p1.name}'s ${a.planet1} ${a.aspect} ${p2.name}'s ${a.planet2}`)
       .join('; ')
 
     const transits = await calculateTransits()
     const transitSummary = `Sun in ${transits.Sun?.sign}, Moon in ${transits.Moon?.sign}, Venus in ${transits.Venus?.sign}, Mars in ${transits.Mars?.sign}`
 
     const report = await generateCompatibilityReport({
-      person1Name: user1.name,
-      person1Big3: `Sun ${user1.natalChart.sunSign}, Moon ${user1.natalChart.moonSign}, Rising ${user1.natalChart.risingSign}`,
-      person2Name: user2.name,
-      person2Big3: `Sun ${user2.natalChart.sunSign}, Moon ${user2.natalChart.moonSign}, Rising ${user2.natalChart.risingSign}`,
+      person1Name: p1.name,
+      person1Big3: `Sun ${nc1.sun_sign}, Moon ${nc1.moon_sign}, Rising ${nc1.rising_sign}`,
+      person2Name: p2.name,
+      person2Big3: `Sun ${nc2.sun_sign}, Moon ${nc2.moon_sign}, Rising ${nc2.rising_sign}`,
       synastrySummary: synastrySummary || 'minimal aspects found',
       todayTransits: transitSummary,
     })
 
-    await prisma.friendCheckIn.create({
-      data: {
-        fromUserId: userId1,
-        toUserId: userId2,
-        date: today,
-        compatibilityReport: JSON.stringify(report),
-        synastrySummary,
-      },
+    await supabase.from('friend_check_ins').insert({
+      from_user_id: userId1,
+      to_user_id: userId2,
+      date: today,
+      compatibility_report: JSON.stringify(report),
+      synastry_summary: synastrySummary,
     })
 
     return NextResponse.json({ report, summary: synastrySummary, cached: false })
