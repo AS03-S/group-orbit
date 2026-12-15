@@ -13,15 +13,35 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json()
-    const { name, birthDate, birthTime, birthCity } = body
+    const { name, birthDate, birthTime, birthCity, birthLat, birthLng } = body
 
     if (!name || !birthDate || !birthTime || !birthCity) {
       return NextResponse.json({ error: 'All fields required' }, { status: 400 })
     }
 
-    const geo = await geocodeCity(birthCity)
-    if (!geo) {
-      return NextResponse.json({ error: `Could not find location: ${birthCity}` }, { status: 400 })
+    // Use pre-resolved coordinates from city autocomplete, or fall back to geocoding
+    let lat: number, lng: number, timezone: string
+
+    if (typeof birthLat === 'number' && typeof birthLng === 'number') {
+      lat = birthLat
+      lng = birthLng
+      // Still need timezone from coordinates
+      const tzRes = await fetch(
+        `https://timeapi.io/api/TimeZone/coordinate?latitude=${lat}&longitude=${lng}`,
+      )
+      timezone = 'UTC'
+      if (tzRes.ok) {
+        const tzData = await tzRes.json()
+        timezone = tzData.timeZone || 'UTC'
+      }
+    } else {
+      const geo = await geocodeCity(birthCity)
+      if (!geo) {
+        return NextResponse.json({ error: `Could not find location: ${birthCity}` }, { status: 400 })
+      }
+      lat = geo.lat
+      lng = geo.lng
+      timezone = geo.timezone
     }
 
     // Create profile linked to auth user
@@ -31,9 +51,9 @@ export async function POST(req: NextRequest) {
       birth_date: birthDate,
       birth_time: birthTime,
       birth_city: birthCity,
-      birth_lat: geo.lat,
-      birth_lng: geo.lng,
-      timezone: geo.timezone,
+      birth_lat: lat,
+      birth_lng: lng,
+      timezone,
     })
 
     if (profileError) {
@@ -41,7 +61,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Calculate natal chart
-    const chart = await calculateNatalChart(birthDate, birthTime, geo.lat, geo.lng)
+    const chart = await calculateNatalChart(birthDate, birthTime, lat, lng)
 
     // Save natal chart
     const { error: chartError } = await supabase.from('natal_charts').insert({

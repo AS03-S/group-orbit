@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import CityAutocomplete from '@/components/CityAutocomplete'
 
 export default function OnboardingPage() {
   const router = useRouter()
@@ -15,6 +16,7 @@ export default function OnboardingPage() {
     birthTime: '',
     birthCity: '',
   })
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
 
   useEffect(() => {
     async function check() {
@@ -39,7 +41,7 @@ export default function OnboardingPage() {
       const res = await fetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, birthLat: coords?.lat, birthLng: coords?.lng }),
       })
 
       if (!res.ok) {
@@ -144,13 +146,12 @@ export default function OnboardingPage() {
             <label className="font-mono text-xs tracking-widest uppercase text-[#888880] block mb-2">
               Birth City
             </label>
-            <input
-              type="text"
-              required
+            <CityAutocomplete
               value={form.birthCity}
-              onChange={(e) => setForm({ ...form, birthCity: e.target.value })}
-              placeholder="e.g. New York, USA"
-              className="w-full bg-transparent border border-[#2a2a28] px-4 py-3 text-[#f5f5f0] font-serif text-lg focus:outline-none focus:border-[#f5f5f0] transition-colors placeholder:text-[#555550]"
+              onSelect={({ display, lat, lng }) => {
+                setForm({ ...form, birthCity: display })
+                setCoords({ lat, lng })
+              }}
             />
           </div>
 
