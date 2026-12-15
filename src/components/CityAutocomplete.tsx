@@ -2,14 +2,20 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 
-type PhotonFeature = {
-  geometry: { coordinates: [number, number] } // [lon, lat]
-  properties: {
-    name?: string
+type NominatimPlace = {
+  place_id: number
+  lat: string
+  lon: string
+  display_name: string
+  name?: string
+  address?: {
     city?: string
+    town?: string
+    village?: string
+    hamlet?: string
+    municipality?: string
     state?: string
     country?: string
-    county?: string
   }
 }
 
@@ -19,13 +25,13 @@ type CitySelection = {
   lng: number
 }
 
-function formatFeature(f: PhotonFeature): string {
-  const p = f.properties
+function formatPlace(p: NominatimPlace): { name: string; sub: string } {
+  const addr = p.address
+  const city = addr?.city || addr?.town || addr?.village || addr?.municipality || addr?.hamlet || p.name || ''
   const parts: string[] = []
-  if (p.name) parts.push(p.name)
-  if (p.state && p.state !== p.name) parts.push(p.state)
-  if (p.country) parts.push(p.country)
-  return parts.join(', ') || 'Unknown'
+  if (addr?.state) parts.push(addr.state)
+  if (addr?.country) parts.push(addr.country)
+  return { name: city || p.display_name.split(',')[0], sub: parts.join(', ') }
 }
 
 export default function CityAutocomplete({
@@ -36,7 +42,7 @@ export default function CityAutocomplete({
   onSelect: (selection: CitySelection) => void
 }) {
   const [query, setQuery] = useState(value)
-  const [results, setResults] = useState<PhotonFeature[]>([])
+  const [results, setResults] = useState<NominatimPlace[]>([])
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const [loading, setLoading] = useState(false)
@@ -61,14 +67,23 @@ export default function CityAutocomplete({
 
     setLoading(true)
     try {
+      const params = new URLSearchParams({
+        q,
+        format: 'json',
+        addressdetails: '1',
+        limit: '8',
+        'accept-language': 'en',
+        featuretype: 'city',
+      })
+      // Search for cities/towns/villages specifically
       const res = await fetch(
-        `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lang=en`
+        `https://nominatim.openstreetmap.org/search?${params}`,
+        { headers: { 'User-Agent': 'GroupOrbit/1.0' } }
       )
       if (!res.ok) return
-      const data = await res.json()
-      const features: PhotonFeature[] = data.features || []
-      setResults(features)
-      setOpen(features.length > 0)
+      const places: NominatimPlace[] = await res.json()
+      setResults(places)
+      setOpen(places.length > 0)
       setActiveIndex(-1)
     } catch {
       // Silently fail — user can still type
@@ -80,17 +95,17 @@ export default function CityAutocomplete({
   function handleInputChange(val: string) {
     setQuery(val)
     if (debounceRef.current) clearTimeout(debounceRef.current)
-    debounceRef.current = setTimeout(() => fetchSuggestions(val), 300)
+    debounceRef.current = setTimeout(() => fetchSuggestions(val), 400)
   }
 
-  function selectItem(feature: PhotonFeature) {
-    const display = formatFeature(feature)
-    const [lon, lat] = feature.geometry.coordinates
+  function selectItem(place: NominatimPlace) {
+    const { name, sub } = formatPlace(place)
+    const display = sub ? `${name}, ${sub}` : name
     selectedRef.current = true
     setQuery(display)
     setOpen(false)
     setResults([])
-    onSelect({ display, lat, lng: lon })
+    onSelect({ display, lat: parseFloat(place.lat), lng: parseFloat(place.lon) })
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -143,21 +158,19 @@ export default function CityAutocomplete({
 
       {open && results.length > 0 && (
         <ul className="absolute z-50 left-0 right-0 top-full mt-px bg-white border border-[#E5E5E5] max-h-60 overflow-y-auto">
-          {results.map((feature, i) => {
-            const display = formatFeature(feature)
-            const p = feature.properties
-            const sub = [p.county, p.state, p.country].filter(Boolean).join(', ')
+          {results.map((place, i) => {
+            const { name, sub } = formatPlace(place)
 
             return (
               <li
-                key={`${display}-${i}`}
-                onMouseDown={() => selectItem(feature)}
+                key={`${place.place_id}-${i}`}
+                onMouseDown={() => selectItem(place)}
                 onMouseEnter={() => setActiveIndex(i)}
                 className={`px-4 py-3 cursor-pointer border-b border-[#E5E5E5] last:border-b-0 transition-colors ${
                   i === activeIndex ? 'bg-[#F7F7F7]' : 'hover:bg-[#F7F7F7]'
                 }`}
               >
-                <p className="text-[#0A0A0A] font-serif text-sm">{p.name || display}</p>
+                <p className="text-[#0A0A0A] font-serif text-sm">{name}</p>
                 {sub && (
                   <p className="font-mono text-[10px] tracking-wider uppercase text-[#6B6B6B] mt-0.5">{sub}</p>
                 )}
